@@ -43,7 +43,9 @@ flowchart LR
 
 ---
 
-## 手动部署速查（Linux & macOS）
+## 手动部署速查（统一 Docker 部署，支持 Linux & macOS）
+
+> **前置环境**：`Node.js >= 20` 与 `Docker`（Linux 安装 Docker Engine；macOS / Windows 安装 Docker Desktop）。统一采用 Docker 部署 Home Assistant，彻底避开不同系统的 Python 版本与底层编译依赖问题。
 
 ### 1. 部署 Home Assistant（如尚未部署）
 

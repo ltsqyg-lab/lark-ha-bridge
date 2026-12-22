@@ -26,7 +26,7 @@
    node -v 2>/dev/null || true
    ```
 3. **磁盘避坑**：如果系统盘 `/` 可用空间 `< 3 GB` 且存在大空间数据盘（如 `/data` 或外挂存储分区），先征求用户同意将部署目录（Home Assistant 与 `lark-ha-bridge`）放到数据盘，并视情况将 Docker `data-root` 配置到数据盘，避免拉取 Home Assistant 镜像时触发 `no space left on device`。
-4. 要求目标主机具备 `Node.js >= 20` 与 `Docker`（如用户已有运行中的 Home Assistant，可跳过 Step 1，仅记录其 `HA_URL`）。
+4. 要求目标主机具备 `Node.js >= 20` 与 `Docker`（统一采用 Docker 部署 Home Assistant，避免不同机器的 Python 版本和编译依赖问题；如目标机尚未安装 Docker，先按系统引导安装：Linux 可用官方脚本/包管理器安装 Docker Engine 并把当前用户加入 `docker` 组，macOS/Windows 安装 Docker Desktop；如用户已有运行中的 Home Assistant，可跳过 Step 1，仅记录其 `HA_URL`）。
 
 ---
 
@@ -61,8 +61,12 @@ bash scripts/deploy-ha.sh --dir ~/homeassistant --tz Asia/Shanghai --with-xiaomi
    cp -n .env.example .env && chmod 600 .env
    npm test
    ```
-3. **发起飞书新机器人创建（Split-Flow，不阻塞当前轮）**：
-   - 使用 `setsid` 在后台独立拉起 `lark-cli config init --new --brand feishu --lang zh_cn`，日志输出到 `logs/lark-init.log`（**注意**：不要在同一个 SSH 命令里用 `pkill -f "lark-cli config init"`，否则会误杀当前 SSH 会话）：
+3. **多账号物理隔离检查（重要）**：
+   - 先执行 `lark-cli profile list 2>/dev/null || true` 检查目标主机是否已绑定其他飞书应用。
+   - **若已有其他飞书配置**：务必使用命名 Profile 隔离，不要覆盖默认账号：在下面初始化命令加上 `--name ha`，并在 `.env` 中写入 `LARK_PROFILE=ha`！
+   - **若目标主机为全新环境**：可直接创建默认 Profile。
+4. **发起飞书新机器人创建（Split-Flow，不阻塞当前轮）**：
+   - 使用 `setsid` 在后台独立拉起 `lark-cli config init --new --brand feishu --lang zh_cn`（多账号机器加 `--name ha`），日志输出到 `logs/lark-init.log`（**注意**：不要在同一个 SSH 命令里用 `pkill -f "lark-cli config init"`，否则会误杀当前 SSH 会话）：
      ```bash
      mkdir -p ~/lark-ha-bridge/logs
      rm -f ~/lark-ha-bridge/logs/lark-init.log
@@ -74,7 +78,8 @@ bash scripts/deploy-ha.sh --dir ~/homeassistant --tz Asia/Shanghai --with-xiaomi
      ```bash
      lark-cli auth qrcode "<提取到的原样URL>" --output ./feishu-init-qrcode.png
      ```
-   - **暂停并引导用户**：将原样链接 + 二维码图片展示给用户，请用户在飞书扫码完成机器人创建后回复「扫完了」。
+   - **暂停并引导用户**：将原样链接 + 二维码图片展示给用户，**务必提醒用户扫码时选择与云端 Agent（如小豆）同一个飞书团队/企业**（否则跨租户无法拉进同一个群），完成后回复「扫完了」。
+   - 用户确认后执行 `lark-cli auth status --json --verify` 验证机器人身份 `ready` 并记下 `appId`、`appName`、`openId`。
 
 ---
 
@@ -151,10 +156,16 @@ bash scripts/deploy-ha.sh --dir ~/homeassistant --tz Asia/Shanghai --with-xiaomi
    lark-cli auth qrcode "<verification_url>" --output ./feishu-group-auth-qrcode.png
    ```
 4. 将链接 + 二维码发给用户，明确请用户点击「同意」后回复「授权完成了」。
-5. 用户回复后，**由你（Agent）亲自执行**完成登录：
+5. 用户回复后，**由你（Agent）亲自执行**完成登录并核验群成员：
    ```bash
    lark-cli auth login --device-code "<device_code>" --json
+   lark-cli auth status --json --verify
+   # 检查控制群已可读且确认云端 Agent（如小豆）已拉进群：
+   lark-cli im +chat-list --as bot --format json
+   lark-cli im +chat-members-list --as user --chat-id "<控制群oc_xxx>" --format json
    ```
+6. **备选兜底路径（纯 Bot 权限，无需用户态登录）**：
+   - 若用户不希望授权用户态 token，或企业管理员想直接用应用身份读群消息，引导用户打开 `https://open.feishu.cn/app/<appId>/auth` → 切到**应用权限（Tenant）** → 开通 `im:message.group_msg`（获取群组中所有消息）→ 左侧「版本管理与发布」创建版本并发布生效即可；若某次调用返回 `console_url`，直接原样转发并配二维码。
 
 ---
 
