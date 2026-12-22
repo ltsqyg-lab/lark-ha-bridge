@@ -1,0 +1,29 @@
+{
+  "name": "lark-ha-bridge",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Zero-public-port Feishu (lark-cli) to Home Assistant local control bridge with AI Agent auto-deployment playbook and cloud-agent control guide generator",
+  "keywords": [
+    "home-assistant",
+    "feishu",
+    "lark",
+    "lark-cli",
+    "smart-home",
+    "xiaomi-home",
+    "ai-agent",
+    "mcp-alternative"
+  ],
+  "bin": {
+    "lark-ha-bridge": "./src/cli.mjs"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs watch",
+    "status": "node src/cli.mjs status",
+    "guide": "node src/cli.mjs generate-guide",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+state/
+logs/
+node_modules/
+*.png
+*.jpg
+*.jpeg
+*.log
+.DS_Store
+AGENT_CONTROL_GUIDE.md
+docs/generated/
